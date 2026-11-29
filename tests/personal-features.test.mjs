@@ -273,3 +273,14 @@ test('un evento seguito dalla propria aula non spezza l’ora: TPSI resta una so
  assert.equal(p.lessons.filter(l=>l.subject==='TPSI').length,2,'due ore di TPSI come nell’orario ufficiale');
  assert.match(p.lessons.find(l=>l.start==='09:15').activity,/dalle 09:30: Incontro INPS/);
 });
+
+test('orario ufficiale cambiato: rileva lo spostamento della classe e lo segnala sul sito',async()=>{
+ const {diffTimetable,summarizeChanges}=await import('../lib/timetable-diff.mjs');
+ const before=payload.timetable;const after=structuredClone(before);
+ for(const d of after.days)for(const l of d.lessons)if(l.rooms.length===1&&l.rooms[0].name==='B15')l.rooms=[{name:'A05',url:'x'}];
+ const ch=diffTimetable(before,after);assert.ok(ch.length>=4);assert.match(summarizeChanges(ch)[0],/La classe passa da B15 a A05 \(\d+ ore\)/);
+ const saved=payload.timetableChanges;payload.timetableChanges=[{detectedAt:new Date().toISOString(),changes:ch,summary:summarizeChanges(ch)}];
+ try{const a=await site();try{const b=a.d.getElementById('tt-banner');assert.equal(b.classList.contains('hidden'),false);assert.match(b.textContent,/orario ufficiale della 5J è cambiato/);assert.match(b.textContent,/B15 a A05/);}finally{a.dom.window.close();}}
+ finally{payload.timetableChanges=saved;}
+ assert.deepEqual(diffTimetable(before,structuredClone(before)),[],'nessun falso allarme se non cambia nulla');
+});

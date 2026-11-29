@@ -1,4 +1,4 @@
-import fs from 'node:fs/promises';import {listPage,readCircular,PARSER_VERSION} from '../lib/source.mjs';import {publicData} from '../lib/events.mjs';import {readTimetable} from '../lib/timetable-source.mjs';import {fetchNews,newsEvents} from '../lib/news.mjs';import {checkWeeks} from '../lib/week-check.mjs';
+import fs from 'node:fs/promises';import {listPage,readCircular,PARSER_VERSION} from '../lib/source.mjs';import {publicData} from '../lib/events.mjs';import {readTimetable} from '../lib/timetable-source.mjs';import {fetchNews,newsEvents} from '../lib/news.mjs';import {checkWeeks} from '../lib/week-check.mjs';import {diffTimetable,summarizeChanges} from '../lib/timetable-diff.mjs';
 const UNTIL='2027-08-31';const now=new Date();const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Rome'}).format(now);
 if(today>UNTIL){console.log('Aggiornamenti conclusi il '+UNTIL+'. Il sito conserva gli ultimi dati.');process.exit(0);}
 await fs.mkdir('.cache',{recursive:true});let previous={records:[],nextPage:2,complete:false};try{previous=JSON.parse(await fs.readFile('.cache/state.json','utf8'));}catch{}
@@ -34,6 +34,10 @@ const raw={updatedAt:new Date().toISOString(),schoolYear:'2026/2027',start,compl
 let timetable=publicPrevious.timetable,timetableError=null;try{timetable=await readTimetable(records);}catch(e){timetableError='Orario non aggiornato: '+e.message;}
 const payload={...publicData(raw),timetable,timetableError,mode:'github-pages',syncUntil:UNTIL,refreshing:false,lastError:null};
 payload.timetable={...payload.timetable,schoolBreaks:payload.schoolBreaks};
+// Cambi nell'orario ufficiale (aule, materie, docenti) rispetto al giro precedente: restano segnalati 7 giorni.
+try{const found=timetableError?[]:diffTimetable(publicPrevious.timetable,payload.timetable);const keep=(publicPrevious.timetableChanges||[]).filter(c=>now-new Date(c.detectedAt)<7*86400000);
+ if(found.length){keep.unshift({detectedAt:new Date().toISOString(),changes:found,summary:summarizeChanges(found)});console.log('ORARIO UFFICIALE CAMBIATO: '+summarizeChanges(found).join(' | '));}
+ payload.timetableChanges=keep.slice(0,10);}catch(e){console.log('Confronto orario non riuscito: '+e.message);}
 // Controllo settimana del ciclo e riepilogo di ore e aule (a ogni giro: almeno una volta l'ora).
 try{const wc=checkWeeks(payload.timetable,records,payload.events,today);payload.timetable=wc.timetable;payload.weekCheck=wc.weekCheck;
  console.log('Settimana: '+wc.weekCheck.week+' di '+wc.weekCheck.cycleWeeks+' (ancoraggio '+wc.weekCheck.anchorDate+')'+(wc.weekCheck.corrected?' — CORRETTA da '+wc.weekCheck.corrected.from+' per la circolare '+wc.weekCheck.corrected.because.number:'')+' | settimana corrente: '+wc.weekCheck.current.days.map(d=>d.label+' '+d.lessons.map(l=>l.subject.slice(0,4)+'@'+l.rooms.join('/')).join(',')).join(' ; '));}
