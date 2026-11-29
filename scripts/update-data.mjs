@@ -7,11 +7,13 @@ const publicPrevious=JSON.parse(await fs.readFile('data.json','utf8'));const map
 // (così avvisi manuali, notizie della città e orario restano aggiornati).
 let sourceDown=null;
 try{for(let p=1;p<=100;p++){
- const items=await listPage(p);pages=p;if(!items.length){complete=true;break;}all.push(...items.filter(i=>i.published>=start));
+ let items=await listPage(p);if(!items.length&&p===1){await new Promise(r=>setTimeout(r,8000));items=await listPage(p);}pages=p;if(!items.length){complete=true;break;}all.push(...items.filter(i=>i.published>=start));
  if(items.some(i=>i.published<start)){complete=true;break;}
  if(known.size&&items.some(i=>known.has(i.url)))break;
 }}catch(e){if(!map.size)throw e;sourceDown='Sito della scuola non raggiungibile: '+(e.cause?.code||e.message);errors.push({page:'elenco',error:sourceDown});console.log(sourceDown+' — uso le circolari già lette');}
-if(!all.length&&!sourceDown)throw Error('Nessuna circolare dell’anno corrente: mantenuta l’ultima pubblicazione');
+// Il sito della scuola a volte risponde con una pagina vuota (senza elenco): non è un errore nostro,
+// si continua con le circolari già lette invece di fermare l'aggiornamento.
+if(!all.length&&!sourceDown){if(!map.size)throw Error('Nessuna circolare letta e nessun archivio precedente');sourceDown='Elenco circolari vuoto sul sito della scuola (pagina incompleta)';errors.push({page:'elenco',error:sourceDown});console.log(sourceDown+' — uso le circolari già lette');}
 let rotating=previous.nextPage||2;
 if(known.size&&rotating>pages){try{const items=await listPage(rotating);all.push(...items.filter(i=>i.published>=start));rotating=items.some(i=>i.published<start)||!items.length?2:rotating+1;}catch(e){errors.push({page:rotating,error:e.message});}}
 else rotating=2;
