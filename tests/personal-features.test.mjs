@@ -257,3 +257,19 @@ test('dati vecchi: il sito avvisa in alto se non si aggiorna da troppo tempo, e 
   a=await site();try{assert.equal(a.d.getElementById('stale-banner').classList.contains('hidden'),true,'nessun avviso con dati freschi');}finally{a.dom.window.close();}
  }finally{payload.updatedAt=saved;}
 });
+
+test('settimana del ciclo: riconosce le circolari che dichiarano la settimana e corregge l’ancoraggio',async()=>{
+ const {checkWeeks,weekStatements}=await import('../lib/week-check.mjs');
+ assert.deepEqual(weekStatements([{number:'111',documents:[{text:"MARTEDI' 6 OTTOBRE 2026 – TERZA SETTIMANA"}]}]).map(s=>[s.date,s.week]),[['2026-10-06',3]]);
+ const tt={...payload.timetable,anchorDate:'2026-10-19',validFrom:'2026-10-19',cycleWeeks:4};
+ let r=checkWeeks(tt,[],[],'2026-11-29');assert.equal(r.weekCheck.next.days[0].label,'LUN3');assert.equal(r.weekCheck.corrected,null);
+ r=checkWeeks(tt,[{number:'999',documents:[{text:"LUNEDI' 30 NOVEMBRE 2026 – PRIMA SETTIMANA"}]}],[],'2026-11-29');assert.equal(r.weekCheck.next.days[0].label,'LUN1');assert.equal(r.weekCheck.corrected.because.number,'999');
+});
+
+test('un evento seguito dalla propria aula non spezza l’ora: TPSI resta una sola ora 9:15–10:30',async()=>{
+ const tt={...payload.timetable,anchorDate:'2026-10-19',validFrom:'2026-10-19',cycleWeeks:4};
+ const ev={id:'x',number:'273',date:'2026-11-30',scope:'5J',category:'Incontri',url:'u',title:'Incontro INPS',roomChanges:[{date:'2026-11-30',start:'09:30',end:'13:00',newRoom:'B15',activity:'Incontro INPS',how:'tabella'}]};
+ const p=core.dayPlan(tt,'2026-11-30',[ev]);
+ assert.equal(p.lessons.filter(l=>l.subject==='TPSI').length,2,'due ore di TPSI come nell’orario ufficiale');
+ assert.match(p.lessons.find(l=>l.start==='09:15').activity,/dalle 09:30: Incontro INPS/);
+});

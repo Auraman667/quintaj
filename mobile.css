@@ -119,3 +119,5 @@ body.rain-on #qj-rain{opacity:1}
 
 /* dati non aggiornati (v stale1) */
 .exit-banner.stale button{border-color:#ff4d6d;background:linear-gradient(135deg,#4a0d1a,#22060c)}.exit-banner.stale b{color:#ffb3c1}.exit-banner.stale span{color:#ffd6de}
+
+.week-check{margin:4px 0 10px;font-size:12px;opacity:.8}.week-check.warn{color:#ffb020;opacity:1;font-weight:700}.week-note{display:block;font-size:10px;font-style:normal;opacity:.8;margin-top:2px}
