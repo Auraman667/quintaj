@@ -116,3 +116,6 @@ body.rain-on #qj-rain{opacity:1}
 .day .day-alert-label.closure,.exit-badge.closure{background:#e11d48;color:#fff}
 .day .day-alert-label.weather,.exit-badge.weather{background:#7c3aed;color:#fff}
 .exit-banner.closure button{border-color:#ff4d6d;background:linear-gradient(135deg,#5a0a1e,#2a0410)}.exit-banner.closure b{color:#ffb3c1}
+
+/* dati non aggiornati (v stale1) */
+.exit-banner.stale button{border-color:#ff4d6d;background:linear-gradient(135deg,#4a0d1a,#22060c)}.exit-banner.stale b{color:#ffb3c1}.exit-banner.stale span{color:#ffd6de}

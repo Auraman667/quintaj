@@ -247,3 +247,13 @@ NATOLI R. 5 J A R 3`]
  const got={};for(const [n,[ds,title,text]] of Object.entries(T)){const r=placementsFor5J({title,url:'u'+n,published:'2026-10-01',documents:[{text}]},ds.split('|').map(date=>({date})),datesIn);got[n]=r.map(c=>c.date+' '+c.start+'-'+c.end+' '+c.newRoom).join(' | ');}
  assert.deepEqual(got,{'256':'2026-11-25 10:45-12:15 Aula Smiroldo (da remoto)','273':'2026-11-30 09:30-13:00 B15','253':'2026-11-24 08:00-09:15 AR2','182':'2026-10-26 09:00-11:45 Aula Smiroldo','153':'2026-10-29 11:45-13:00 Aula Magna','150':'2026-10-19 09:15-10:30 A29','111':'2026-10-06 08:00-09:15 A26','127':''});
 });
+
+test('dati vecchi: il sito avvisa in alto se non si aggiorna da troppo tempo, e niente avviso se i dati sono freschi',async()=>{
+ const saved=payload.updatedAt;
+ try{
+  payload.updatedAt=new Date(Date.now()-5*3600000).toISOString();
+  let a=await site();try{const b=a.d.getElementById('stale-banner');assert.equal(b.classList.contains('hidden'),false,'avviso visibile');assert.match(b.textContent,/non si aggiorna da 5 ore/);assert.match(b.textContent,/Argo e MyProf/);}finally{a.dom.window.close();}
+  payload.updatedAt=new Date(Date.now()-10*60000).toISOString();
+  a=await site();try{assert.equal(a.d.getElementById('stale-banner').classList.contains('hidden'),true,'nessun avviso con dati freschi');}finally{a.dom.window.close();}
+ }finally{payload.updatedAt=saved;}
+});
