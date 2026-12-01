@@ -22,7 +22,7 @@ else rotating=2;
 const PRIORITY=/assemblea|sciopero|uscit[ae] anticipat|sciolt[ei]|riduzione (?:dell[’']\s?)?orario|orario ridotto|rettifica/i;
 const fresh=[...new Map(all.map(i=>[i.url,i])).values()].filter(item=>!map.has(item.url)||now-new Date(map.get(item.url).checkedAt)>(PRIORITY.test(item.title)?25*60000:6*3600000));
 // Rilegge una volta le circolari estratte con la versione precedente del lettore PDF (max 60 per giro).
-const stale=[...map.values()].filter(r=>r.parser!==PARSER_VERSION&&!fresh.some(i=>i.url===r.url)).slice(0,60).map(({url,title,number,published})=>({url,title,number,published}));
+const stale=[...map.values()].filter(r=>r.parser!==PARSER_VERSION&&!fresh.some(i=>i.url===r.url)).sort((a,b)=>String(b.published).localeCompare(String(a.published))||(+b.number||0)-(+a.number||0)).slice(0,60).map(({url,title,number,published})=>({url,title,number,published}));
 const queue=[...fresh,...stale].sort((a,b)=>(PRIORITY.test(b.title)?1:0)-(PRIORITY.test(a.title)?1:0));
 let index=0,read=0;async function worker(){while(index<queue.length){const item=queue[index++];try{const record=await readCircular(item);const old=map.get(item.url);if(old&&record.documents.length&&record.documents.every(d=>!d.text)&&old.documents.some(d=>d.text)){errors.push({url:item.url,error:'PDF non leggibile: mantenuta versione precedente'});continue;}map.set(item.url,record);read++;}catch(e){errors.push({url:item.url,error:e.message});}}}
 await Promise.all([worker(),worker(),worker()]);
@@ -34,6 +34,8 @@ const raw={updatedAt:new Date().toISOString(),schoolYear:'2026/2027',start,compl
 let timetable=publicPrevious.timetable,timetableError=null;try{timetable=await readTimetable(records);}catch(e){timetableError='Orario non aggiornato: '+e.message;}
 const payload={...publicData(raw),timetable,timetableError,mode:'github-pages',syncUntil:UNTIL,refreshing:false,lastError:null};
 payload.timetable={...payload.timetable,schoolBreaks:payload.schoolBreaks};
+// Segnalibro: l'ultima circolare letta (la prossima volta si leggono quelle pubblicate dopo).
+{const last=records[0];payload.lastRead={number:last.number,title:last.title,published:last.published,url:last.url,readAt:new Date().toISOString(),total:records.length};console.log('Ultima circolare letta: n.'+last.number+' del '+last.published+' – '+last.title.slice(0,80));}
 // Cambi nell'orario ufficiale (aule, materie, docenti) rispetto al giro precedente: restano segnalati 7 giorni.
 try{const found=timetableError?[]:diffTimetable(publicPrevious.timetable,payload.timetable);const keep=(publicPrevious.timetableChanges||[]).filter(c=>now-new Date(c.detectedAt)<7*86400000);
  if(found.length){keep.unshift({detectedAt:new Date().toISOString(),changes:found,summary:summarizeChanges(found)});console.log('ORARIO UFFICIALE CAMBIATO: '+summarizeChanges(found).join(' | '));}

@@ -57,6 +57,10 @@ jobs:
           key: quintaj-pdf-v1-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: quintaj-pdf-v1-
       - run: npm ci --no-audit --no-fund
+      # OCR per le parti dei PDF che non si leggono come testo (es. punti c) e d) della circolare 303)
+      - name: Installa l'OCR (tesseract, italiano)
+        continue-on-error: true
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends tesseract-ocr tesseract-ocr-ita poppler-utils >/dev/null
       # Robustezza: se la lettura delle circolari fallisce per qualsiasi motivo, il sito viene pubblicato
       # comunque con gli ultimi dati buoni (e il sito stesso avvisa se i dati sono vecchi).
       - name: Controlla circolari, PDF e orario fino al 31 agosto 2027

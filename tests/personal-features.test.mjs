@@ -284,3 +284,18 @@ test('orario ufficiale cambiato: rileva lo spostamento della classe e lo segnala
  finally{payload.timetableChanges=saved;}
  assert.deepEqual(diffTimetable(before,structuredClone(before)),[],'nessun falso allarme se non cambia nulla');
 });
+
+test('circolari lette bene: date con classi tra parentesi, "restanti classi", elenchi di giorni',async()=>{
+ const {analyze,datesIn}=await import('../lib/events.mjs');
+ assert.deepEqual([...new Set(datesIn('I giorni 10 (classi Terze, Quarte e Quinta i) e 11 (classi Prime, Seconde e Quinte) dicembre p. v.','2026-11-19').map(d=>d.date))],['2026-12-10','2026-12-11']);
+ assert.deepEqual([...new Set(datesIn('il 10 e l\'11 dicembre','2026-11-19').map(d=>d.date))],['2026-12-10','2026-12-11']);
+ const film=analyze({url:'u265',number:'265',published:'2026-11-19',title:'Proiezione dei film: “Se domani non torno” di P. Randi.',body:'',documents:[{url:'x',text:`Agli alunni\nAlle famiglie\nOggetto: Proiezione dei film: “Se domani non torno” di P. Randi.\nI giorni 10 (classi Terze, Quarte e Quinta i) e 11 (classi Prime, Seconde e Quinte) dicembre p. v., nell’ambito delle attività del Dipartimento Linguistico Sociale, avrà luogo la proiezione del film in oggetto. Gli alunni partecipanti- all’orario che verrà indicato successivamente- si recheranno autonomamente presso il cinema Apollo dove incontreranno i docenti accompagnatori. Il costo del biglietto è di € 4,00 da versare tramite PagoPA entro il 26 novembre.`}]});
+ assert.equal(film.events.find(e=>e.date==='2026-12-11').scope,'Quinte','l’11 è per le quinte (5J)');assert.equal(film.events.find(e=>e.date==='2026-12-10').scope,'Altre classi','il 10 è per la Quinta I');assert.match(film.practical.where,/Cinema Apollo/);
+ const ass=analyze({url:'u303',number:'303',published:'2026-12-01',title:'Convocazione Assemblea di Istituto – Mercoledì 09/12/2026',body:'',documents:[{url:'x',text:`Ai docenti\nAgli alunni\nAlle famiglie\nCirc. n°. 303\nOggetto: Convocazione Assemblea di Istituto - Mercoledì 09/12/2026\nIL DIRIGENTE SCOLASTICO\nVISTA la richiesta dei Rappresentanti di Istituto (componente alunni) pervenuta per mail in data 30\nnovembre 2026;\nVISTO l’art. 80 del Regolamento di Istituto;\nCONCEDE\nlo svolgimento di un’Assemblea di Istituto giorno 09/12/2026 secondo le seguenti modalità:\na) Alle 9:15 le classi 1B, 1F, 1M, 1P, 2A, 2H, 2Q, 3C, 3J, 3H, 3O, 4D, 4I, 4R, 5E, 5N, 5M, 5Q e le\nclassi che al II modulo avrebbero dovuto svolgere educazione fisica si recheranno in palestra\nper seguire dal vivo l’Assemblea di Istituto;\nb) Le classi 1K e 1L del plesso Majorana si recheranno autonomamente alle ore 8:00 nella\npalestra del plesso di Via Ugo Bassi.\nc) Le restanti classi seguiranno l’assemblea tramite diretta YouTube dalle aule di pertinenza del\nII modulo.\nd) Al termine dell’evento tutte le classi saranno sciolte.\nORDINE DEL GIORNO\n1. Presentazione programma definitivo eventi natalizi;`}]});
+ const e=ass.events.find(e=>e.date==='2026-12-09');assert.equal(e.scope,'5J');assert.equal(e.time,'09:15');assert.equal(e.earlyExit,true);assert.equal(e.exitReason,'Assemblea');
+ assert.match(ass.practical.where,/^5J: aula del II modulo \(diretta YouTube\)/);assert.match(ass.practical.action,/si esce prima/);
+});
+test('PDF con parti illeggibili: riconosce quando serve l’OCR',async()=>{
+ const {needsOcr}=await import('../lib/source.mjs');
+ assert.equal(needsOcr('a) Alle 9:15\nb) Le classi\nc)\nII modulo.\nd)\nORDINE DEL GIORNO\n'+'x'.repeat(900),2),true);assert.equal(needsOcr('testo normale completo '.repeat(80),2),false);
+});
