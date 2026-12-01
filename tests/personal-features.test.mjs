@@ -308,3 +308,12 @@ test('cinema: "al termine dello spettacolo le classi saranno sciolte" = uscita n
  assert.ok(!c.events.find(e=>e.date==='2026-11-26')?.earlyExit,'la scadenza non è un’uscita');
  assert.doesNotMatch(c.practical.where,/resteranno/);
 });
+
+test('scadenza con la parola "Evento" (PagoPA) non diventa un’uscita; OCR "1I modulo" = II modulo',async()=>{
+ const {analyze}=await import('../lib/events.mjs');
+ const text='I giorni 10 (classi Terze) e 11 (classi Quinte) dicembre p. v. avrà luogo la proiezione del film. Gli alunni partecipanti si recheranno presso il cinema Apollo. Al termine dello spettacolo le classi saranno sciolte.\nLa quota di adesione (Euro 4,00) dovrà essere accreditata entro e non oltre il 26 novembre su Pago-Pa- Evento: Contributo Partecipazione alla visione del film.';
+ const c=analyze({url:'u',number:'265',published:'2026-11-19',title:'Proiezione del film',body:'',documents:[{url:'x',text}]});
+ assert.ok(!c.events.find(e=>e.date==='2026-11-26')?.earlyExit);assert.equal(c.events.find(e=>e.date==='2026-12-11').earlyExit,true);
+ const a=analyze({url:'v',number:'303',published:'2026-12-01',title:'Convocazione Assemblea di Istituto – Mercoledì 09/12/2026',body:'',documents:[{url:'x',text:'lo svolgimento di un’Assemblea di Istituto giorno 09/12/2026:\na) Alle 9:15 le classi 1B, 5E si recheranno in palestra;\nc) Le restanti classi seguiranno l’assemblea tramite diretta YouTube dalle aule di pertinenza del\n1I modulo.\nd) Al termine dell’evento tutte le classi saranno sciolte.'}]});
+ assert.match(a.practical.where,/aula del II modulo/);
+});
