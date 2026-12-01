@@ -299,3 +299,12 @@ test('PDF con parti illeggibili: riconosce quando serve l’OCR',async()=>{
  const {needsOcr}=await import('../lib/source.mjs');
  assert.equal(needsOcr('a) Alle 9:15\nb) Le classi\nc)\nII modulo.\nd)\nORDINE DEL GIORNO\n'+'x'.repeat(900),2),true);assert.equal(needsOcr('testo normale completo '.repeat(80),2),false);
 });
+
+test('cinema: "al termine dello spettacolo le classi saranno sciolte" = uscita nel giorno dell’evento, non alla scadenza',async()=>{
+ const {analyze}=await import('../lib/events.mjs');
+ const text='I giorni 10 (classi Terze, Quarte e Quinta i) e 11 (classi Prime, Seconde e Quinte) dicembre p. v. avrà luogo la proiezione del film in oggetto. Gli alunni partecipanti si recheranno autonomamente presso il cinema Apollo. Al termine dello spettacolo le classi saranno sciolte.\nLa quota di adesione (Euro 4,00) dovrà essere accreditata entro e non oltre il 26 novembre su Pago-Pa.\nI locali del Teatro resteranno a disposizione della scuola.';
+ const c=analyze({url:'u',number:'265',published:'2026-11-19',title:'Proiezione del film',body:'',documents:[{url:'x',text}]});
+ const e11=c.events.find(e=>e.date==='2026-12-11');assert.equal(e11.earlyExit,true);assert.equal(e11.exitCertain,false,'solo per chi partecipa');
+ assert.ok(!c.events.find(e=>e.date==='2026-11-26')?.earlyExit,'la scadenza non è un’uscita');
+ assert.doesNotMatch(c.practical.where,/resteranno/);
+});
