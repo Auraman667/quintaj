@@ -9,7 +9,7 @@ import {datesIn} from '../lib/events.mjs';
 const payload=JSON.parse(await fs.readFile('data.json','utf8'));
 const html=(await fs.readFile('index.html','utf8')).replace('<script src="./personal-agenda.js?v=exit1"></script>','<script>'+await fs.readFile('personal-agenda.js','utf8')+'</script>').replace('<script src="./appearance.js?v=night6"></script>','<script>'+await fs.readFile('appearance.js','utf8')+'</script>');
 const KEY='quintaj-personal-agenda-v1';
-async function site(saved){const errors=[],requests=[];const vc=new VirtualConsole();vc.on('jsdomError',e=>errors.push(e.message));const dom=new JSDOM(html,{url:'https://example.github.io/quintaj/',runScripts:'dangerously',virtualConsole:vc,beforeParse(w){w.QuintaJSchedule=core;w.TextEncoder=TextEncoder;w.fetch=async url=>{requests.push(url);return {ok:true,headers:{get:()=>null},json:async()=>payload};};w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};w.HTMLDialogElement.prototype.close=function(){this.open=false;};if(saved)w.localStorage.setItem(KEY,saved);}});await new Promise(r=>setTimeout(r,150));return {dom,w:dom.window,d:dom.window.document,errors,requests};}
+async function site(saved,extra){const errors=[],requests=[];const vc=new VirtualConsole();vc.on('jsdomError',e=>errors.push(e.message));const dom=new JSDOM(html,{url:'https://example.github.io/quintaj/',runScripts:'dangerously',pretendToBeVisual:!!extra,virtualConsole:vc,beforeParse(w){extra?.(w);w.QuintaJSchedule=core;w.TextEncoder=TextEncoder;w.fetch=async url=>{requests.push(url);return {ok:true,headers:{get:()=>null},json:async()=>payload};};w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};w.HTMLDialogElement.prototype.close=function(){this.open=false;};if(saved)w.localStorage.setItem(KEY,saved);}});await new Promise(r=>setTimeout(r,150));return {dom,w:dom.window,d:dom.window.document,errors,requests};}
 
 test('agenda privata: salvataggio, riapertura, completamento, eliminazione e testo sicuro',async()=>{
  const a=await site();let saved;
@@ -316,4 +316,19 @@ test('scadenza con la parola "Evento" (PagoPA) non diventa un’uscita; OCR "1I 
  assert.ok(!c.events.find(e=>e.date==='2026-11-26')?.earlyExit);assert.equal(c.events.find(e=>e.date==='2026-12-11').earlyExit,true);
  const a=analyze({url:'v',number:'303',published:'2026-12-01',title:'Convocazione Assemblea di Istituto – Mercoledì 09/12/2026',body:'',documents:[{url:'x',text:'lo svolgimento di un’Assemblea di Istituto giorno 09/12/2026:\na) Alle 9:15 le classi 1B, 5E si recheranno in palestra;\nc) Le restanti classi seguiranno l’assemblea tramite diretta YouTube dalle aule di pertinenza del\n1I modulo.\nd) Al termine dell’evento tutte le classi saranno sciolte.'}]});
  assert.match(a.practical.where,/aula del II modulo/);
+});
+
+test('scheda in alto: le aule di oggi in una riga, senza ripetere quella uguale',async()=>{
+ const a=await site();
+ try{const plan={date:'2026-12-16',time:'08:30',events:[],lessons:[['08:00','09:15','B15'],['09:15','10:30','Palestra'],['10:30','11:45','A29'],['11:45','13:00','A29']].map(([start,end,name])=>({start,end,kind:'lesson',rooms:[{name}]}))};
+  const box=a.d.createElement('div');box.innerHTML=a.w.eval('dayRooms')(plan,null);assert.match(box.textContent,/08:00 B15 → 09:15 Palestra → 10:30 A29$/);
+ }finally{a.dom.window.close();}
+});
+
+test('app lasciata aperta: con una versione nuova del sito si ricarica da sola, ma non mentre si scrive un impegno',async()=>{
+ let changed;const a=await site(null,w=>Object.defineProperty(w.navigator,'serviceWorker',{value:{controller:{},addEventListener:(n,f)=>{if(n==='controllerchange')changed=f;},register:async()=>({update:async()=>{}})}}));
+ try{const reloads=()=>a.errors.filter(e=>/navigation/i.test(e)).length;assert.equal(reloads(),0);
+  a.d.getElementById('task-text').value='Compito a metà';changed();assert.equal(reloads(),0);
+  a.d.getElementById('task-text').value='';changed();assert.equal(reloads(),1);
+ }finally{a.dom.window.close();}
 });

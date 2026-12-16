@@ -1,7 +1,7 @@
 // Settimana dello studente 14–21 dicembre 2026 (circolari 323, 324, 326, 334): estratti reali dei PDF.
 import {test} from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs/promises';
 import {analyze,datesIn,classesIn} from '../lib/events.mjs';import {audienceFor} from '../lib/audience.mjs';
-import {dayPlan,cycleFor} from '../lib/timetable-core.mjs';import {weekStatements,checkWeeks} from '../lib/week-check.mjs';
+import {hasDrawnText} from '../lib/source.mjs';import {dayPlan,cycleFor} from '../lib/timetable-core.mjs';import {weekStatements,checkWeeks} from '../lib/week-check.mjs';
 const recs=JSON.parse(await fs.readFile('tests/fixtures/settimana-studente.json','utf8'));const rec=n=>recs.find(r=>r.number===n);
 const payload=JSON.parse(await fs.readFile('data.json','utf8'));const tt={...payload.timetable,anchorDate:'2026-10-19',cycleWeeks:4};
 
@@ -51,4 +51,28 @@ test('INVALSI: il giorno solo per il serale (17 dicembre) sparisce, restano i te
  assert.deepEqual(c.events.map(e=>e.date),['2026-12-15','2026-12-16','2026-12-18']);
  // "test d’ingresso" non è un cambio dell'orario di ingresso: niente avviso "aula da verificare"
  assert.notEqual(c.category,'Orario');
+});
+
+test('Got Talent del 17 letto con l’OCR: la tabella mette la 5J in B15 dalle 8:00 fino al termine, e le prove del 16 non sono un’uscita',()=>{
+ const c=analyze(rec('334-ocr'),audienceFor(rec('334-ocr')));const e17=c.events.find(e=>e.date==='2026-12-17');
+ assert.deepEqual(e17.roomChanges.map(r=>[r.start,r.newRoom,r.openEnd]),[['08:00','B15',true]]);assert.equal(e17.earlyExit,true);
+ assert.match(c.practical.byDate['2026-12-17'],/^La 5J dalle 08:00 fino al termine dell’evento è in B15\./);
+ assert.ok(!c.events.find(e=>e.date==='2026-12-16')?.earlyExit);
+ // niente Palestra alla prima ora né B24 alla quarta: tutta la mattina in B15
+ const plan=dayPlan(tt,'2026-12-17',c.events);assert.deepEqual([...new Set(plan.lessons.flatMap(l=>l.rooms.map(r=>r.name)))],['B15']);
+ // la 5J in mezzo alla riga: vale solo la sua cella
+ const mid=structuredClone(rec('334-ocr'));mid.documents[0].text=mid.documents[0].text.replace('5J B15','5J | B15 | 5M B37');
+ assert.equal(analyze(mid,audienceFor(mid)).events.find(e=>e.date==='2026-12-17').roomChanges[0].newRoom,'B15');
+});
+
+test('testo disegnato nel PDF: le lettere hanno curve, i bordi delle tabelle no',()=>{
+ const page=(path,n)=>({fnArray:Array(n).fill(91),argsArray:Array(n).fill([28,[path]])});
+ assert.equal(hasDrawnText(page([0,1,1,2,1,1,2,2,3,3],300),91),true);
+ assert.equal(hasDrawnText(page([0,1,1,1,5,1,1,5,5,4],900),91),false);
+ assert.equal(hasDrawnText(page([0,1,1,2,1,1,2,2,3,3],32),91),false);
+});
+
+test('una circolare indirizzata "Agli Alunni" non viene mai scartata (DevFest del 18 dicembre)',()=>{
+ const role=audienceFor(rec('329'));assert.equal(role.studentRelevant,true);
+ assert.deepEqual(analyze(rec('329'),role).events.map(e=>[e.date,e.scope]),[['2026-12-18','Generale']]);
 });

@@ -123,3 +123,5 @@ body.rain-on #qj-rain{opacity:1}
 .week-check{margin:4px 0 10px;font-size:12px;opacity:.8}.week-check.warn{color:#ffb020;opacity:1;font-weight:700}.week-note{display:block;font-size:10px;font-style:normal;opacity:.8;margin-top:2px}
 
 .exit-banner.ttchange button{border-color:#4cc9f0;background:linear-gradient(135deg,#0b3550,#071c2c)}.exit-banner.ttchange b{color:#9ee7ff}.exit-banner.ttchange span{color:#d6f5ff}.day-source-tag.novita{background:#4cc9f0;color:#04202e}
+/* aule della giornata in una riga, nella scheda in alto */
+.day-rooms span{white-space:nowrap}
