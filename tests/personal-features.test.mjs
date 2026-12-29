@@ -257,8 +257,9 @@ NATOLI R. 5 J A R 3`]
 test('dati vecchi: il sito avvisa in alto se non si aggiorna da troppo tempo, e niente avviso se i dati sono freschi',async()=>{
  const saved=payload.updatedAt;
  try{
-  payload.updatedAt=new Date(Date.now()-5*3600000).toISOString();
-  let a=await site();try{const b=a.d.getElementById('stale-banner');assert.equal(b.classList.contains('hidden'),false,'avviso visibile');assert.match(b.textContent,/non si aggiorna da 5 ore/);assert.match(b.textContent,/Argo e MyProf/);}finally{a.dom.window.close();}
+  // 11 ore: oltre la soglia sia di giorno (75 minuti) sia di notte (10 ore, dalle 23 alle 6).
+  payload.updatedAt=new Date(Date.now()-11*3600000).toISOString();
+  let a=await site();try{const b=a.d.getElementById('stale-banner');assert.equal(b.classList.contains('hidden'),false,'avviso visibile');assert.match(b.textContent,/non si aggiorna da 11 ore/);assert.match(b.textContent,/Argo e MyProf/);}finally{a.dom.window.close();}
   payload.updatedAt=new Date(Date.now()-10*60000).toISOString();
   a=await site();try{assert.equal(a.d.getElementById('stale-banner').classList.contains('hidden'),true,'nessun avviso con dati freschi');}finally{a.dom.window.close();}
  }finally{payload.updatedAt=saved;}

@@ -31,7 +31,8 @@ const records=[...map.values()].sort((a,b)=>b.published.localeCompare(a.publishe
 let news={items:[],status:[]};try{news=await fetchNews();}catch(e){news.status.push({ok:false,error:e.message});}
 const weekAgo=new Date(now-7*86400000).toISOString();const newsItems=[...new Map([...(previous.newsItems||[]),...news.items].filter(i=>i.published&&i.published>=weekAgo).map(i=>[i.link,i])).values()];
 const raw={updatedAt:new Date().toISOString(),schoolYear:'2026/2027',start,complete,archiveCount:records.length,records,nextPage:rotating,errors,newsItems};
-let timetable=publicPrevious.timetable,timetableError=null;try{timetable=await readTimetable(records);}catch(e){timetableError='Orario non aggiornato: '+e.message;}
+let timetable=publicPrevious.timetable,timetableError=null;// Il sito della scuola a volte risponde con una pagina anti-bot: fino a 3 tentativi prima di arrendersi.
+for(let attempt=1;attempt<=3;attempt++){try{timetable=await readTimetable(records);timetableError=null;break;}catch(e){timetableError='Orario non aggiornato: '+e.message;if(attempt<3)await new Promise(r=>setTimeout(r,15000*attempt));}}
 const payload={...publicData(raw),timetable,timetableError,mode:'github-pages',syncUntil:UNTIL,refreshing:false,lastError:null};
 payload.timetable={...payload.timetable,schoolBreaks:payload.schoolBreaks};
 // Segnalibro: l'ultima circolare letta (la prossima volta si leggono quelle pubblicate dopo).

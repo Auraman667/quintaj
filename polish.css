@@ -1,0 +1,77 @@
+/* QuintaJ — rifinitura grafica (caricato per ultimo). Solo aspetto: nessun dato, nessuna logica.
+   Telefono prima di tutto: intestazione compatta, schede morbide, numeri e titoli più leggibili. */
+:root{--qj-radius:20px;--qj-radius-sm:14px;--qj-glass:#0d2340e0;--qj-glass-2:#091a30eb;--qj-edge:#8cc4ff1f;--qj-edge-strong:#8cc4ff38;--qj-glow:#4fb6ff}
+
+/* Titoli: meno compressi, più ariosi */
+.heading h1{letter-spacing:-.4px;line-height:1.15;text-wrap:balance}
+.heading .eyebrow{letter-spacing:1.6px;font-weight:650}
+.panel h2,.section-head h2{letter-spacing:-.2px;text-wrap:balance}
+.agenda-card h3,.circular-row h3,.list-item h3{text-wrap:pretty}
+
+/* ---------- Notte blu ---------- */
+html[data-theme="night"] .panel,
+html[data-theme="night"] .stat,
+html[data-theme="night"] .agenda-card,
+html[data-theme="night"] .weekend-compact{background:linear-gradient(180deg,var(--qj-glass),var(--qj-glass-2));border:1px solid var(--qj-edge)!important;box-shadow:0 1px 0 #ffffff0d inset,0 14px 34px -18px #000c}
+html[data-theme="night"] .panel{border-radius:var(--qj-radius)}
+html[data-theme="night"] .agenda-card{border-radius:18px;transition:border-color .2s,transform .2s}
+html[data-theme="night"] .agenda-card:active{transform:scale(.985);border-color:var(--qj-edge-strong)!important}
+html[data-theme="night"] .heading h1{background:linear-gradient(180deg,#fff 30%,#bfe4ff);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
+html[data-theme="night"] .heading .eyebrow{color:#7fd0ff}
+html[data-theme="night"] .heading-actions button{background:#0d2541c4;border:1px solid var(--qj-edge-strong);color:#d9ecff;border-radius:999px}
+html[data-theme="night"] .tag{border-radius:999px;padding:4px 10px;font-weight:650;letter-spacing:.2px}
+html[data-theme="night"] .stat strong{background:linear-gradient(180deg,#fff,#9fd8ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+html[data-theme="night"] .pause-countdown{color:#fff!important}
+html[data-theme="night"] .pause-duration{color:#8fd3ff!important}
+html[data-theme="night"] .pause-detail,html[data-theme="night"] .pause-dates{color:#c3d6ec}
+html[data-theme="night"] button.primary,html[data-theme="night"] .primary{background:linear-gradient(180deg,#2a8ff0,#1470d6);border-color:#5fb4ff66;box-shadow:0 8px 22px -10px #1f86ffcc}
+html[data-theme="night"] .phone-dock{background:#07152af0;border:1px solid var(--qj-edge-strong);box-shadow:0 18px 40px -12px #000e;backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%)}
+html[data-theme="night"] .phone-dock button.active{background:linear-gradient(180deg,#1b5f9e,#124a7c);box-shadow:inset 0 1px 0 #ffffff22}
+html[data-theme="night"] .footer{border-color:var(--qj-edge)}
+
+/* ---------- Telefono ---------- */
+@media(max-width:650px){
+ /* la barra "La tua scuola / …" ripete il titolo: via, il titolo basta */
+ .topbar{display:none!important}
+ .heading{margin:14px 0 16px!important;gap:12px}
+ .heading .eyebrow{font-size:10.5px!important;margin-bottom:6px}
+ .heading h1{font-size:26px!important}
+ .heading p{font-size:14px!important;line-height:1.5;margin-top:6px;opacity:.9}
+ .heading-actions{gap:8px}
+ .heading-actions button{min-height:36px!important;padding:7px 14px!important;font-size:13px!important}
+
+ /* barra in basso: una "pillola" che galleggia sopra il contenuto */
+ .phone-dock{left:10px!important;right:10px!important;bottom:calc(8px + env(safe-area-inset-bottom))!important;border-radius:24px;padding:6px!important;gap:4px!important}
+ .phone-dock button{border-radius:18px!important;min-height:52px!important;font-weight:600}
+ .phone-dock button.active{box-shadow:none}
+
+ /* contatori: etichetta piccola sopra, numero grande */
+ .stats{gap:8px!important}
+ .stat{padding:12px 12px 14px!important;border-radius:16px!important;min-height:0!important;display:flex;flex-direction:column;justify-content:space-between}
+ .stat small{font-size:11.5px!important;line-height:1.35!important;display:block;min-height:31px}
+ .stat strong{font-size:28px!important;line-height:1.1!important;margin-top:6px;display:block;letter-spacing:-.5px}
+
+ /* schede degli eventi */
+ .agenda-card{padding:16px 18px!important;margin-bottom:10px!important}
+ .agenda-card h3{font-size:16px!important;line-height:1.4!important;margin:10px 0 6px!important}
+ .agenda-card p{font-size:13px!important}
+ .agenda-date{font-size:12.5px!important;font-weight:600;letter-spacing:.2px}
+ .tag{font-size:11px!important}
+
+ /* elenco circolari: righe più leggere */
+ .circular-row{padding:15px 14px!important;gap:12px!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;border:0!important;border-bottom:1px solid var(--qj-edge)!important}
+ .circular-row:last-child{border-bottom:0!important}
+ .circular-row h3{font-size:15px!important;line-height:1.42!important;font-weight:600!important}
+ .doc-icon{width:32px!important;height:32px!important;border-radius:10px!important}
+
+ /* pause: un numero grande, il resto in piccolo */
+ .pause-countdown{font-size:30px!important;line-height:1.15!important;font-weight:800!important;margin:6px 0 4px!important;letter-spacing:-.5px}
+ .pause-duration{font-size:15px!important;line-height:1.4!important;font-weight:650!important;margin:0 0 12px!important}
+ .pause-dates{font-size:15px!important}
+ .pause-detail{font-size:13px!important}
+
+ /* pannelli e titoli di sezione */
+ .panel{border-radius:var(--qj-radius)!important}
+ .section-head h2{font-size:21px!important}
+ select,input,textarea{border-radius:12px!important}
+}
