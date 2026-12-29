@@ -41,8 +41,14 @@ const record=(title,text,number='300')=>({title,published:'2026-11-12',number,ur
 const notice=r=>({id:r.number,...r,scope:'Generale',classes:[],summary:r.title,serale:false});
 test('sospensioni: intervallo inclusivo, ripresa esclusa e riferimento a vecchia circolare ignorato',()=>{
  const r=record('Sospensione delle attività didattiche dal 23 dicembre 2026 al 6 gennaio 2027','Le attività didattiche sono sospese dal 23 dicembre 2026 al 6 gennaio 2027. Riprenderanno il 7 gennaio 2027.');
- const result=schoolBreaksFor([r],[notice(r)],datesIn);assert.equal(result.breaks.length,1);assert.equal(result.breaks[0].start,'2026-12-23');assert.equal(result.breaks[0].end,'2027-01-06');assert.equal(closureEvents(result.breaks,[notice(r)]).length,15);
+ const result=schoolBreaksFor([r],[notice(r)],datesIn);assert.equal(result.breaks.length,1);assert.equal(result.breaks[0].start,'2026-12-23');assert.equal(result.breaks[0].end,'2027-01-06');assert.deepEqual(closureEvents(result.breaks,[notice(r)]).map(e=>e.date),['2026-12-23']);
  const single=record('Sospensione attività didattica – 2 Novembre 2026 (integrazione della circ. n.187 del 26.10.2026)','Le attività sono sospese il 2 novembre. Riprenderanno il 3 novembre.');assert.deepEqual(schoolBreaksFor([single],[notice(single)],datesIn).breaks.map(b=>[b.start,b.end]),[['2026-11-02','2026-11-02']]);
+ // circolare 348: date in cifre e "fino al"; l'8 gennaio (non coperto dal calendario regionale) ha la sua voce
+ const n348=record('Sospensione delle attività didattiche dal 23.12.2026 fino al 08.01.2027 – giorni di chiusura degli uffici – Auguri di Natale e Buone Feste.','Le lezioni riprenderanno lunedì 11 gennaio 2027.');
+ const b348=schoolBreaksFor([n348],[notice(n348)],datesIn).breaks;assert.deepEqual(b348.map(b=>[b.start,b.end]),[['2026-12-23','2027-01-08']]);
+ assert.deepEqual(closureEvents(b348,[notice(n348)]).map(e=>e.date),['2026-12-23','2027-01-08']);
+ const tt={...payload.timetable,schoolBreaks:b348};assert.equal(core.dayPlan(tt,'2027-01-08',[]).lessons.length,0);assert.ok(core.dayPlan(tt,'2027-01-11',[]).lessons.length>0);
+ assert.deepEqual(core.upcomingPauses('2026-12-29',b348).major[0].end,'2027-01-10');
  const shared=record('Sospensione delle attività didattiche dal 23 al 31 dicembre 2026','Vacanze dal 23 al 31 dicembre 2026.');assert.equal(schoolBreaksFor([shared],[notice(shared)],datesIn).breaks[0].end,'2026-12-31');
 });
 

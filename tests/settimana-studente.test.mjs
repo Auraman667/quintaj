@@ -1,6 +1,6 @@
 // Settimana dello studente 14–21 dicembre 2026 (circolari 323, 324, 326, 334): estratti reali dei PDF.
 import {test} from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs/promises';
-import {analyze,datesIn,classesIn} from '../lib/events.mjs';import {audienceFor} from '../lib/audience.mjs';
+import {analyze,datesIn,classesIn,cleanTitle} from '../lib/events.mjs';import {audienceFor} from '../lib/audience.mjs';
 import {hasDrawnText} from '../lib/source.mjs';import {dayPlan,cycleFor} from '../lib/timetable-core.mjs';import {weekStatements,checkWeeks} from '../lib/week-check.mjs';
 const recs=JSON.parse(await fs.readFile('tests/fixtures/settimana-studente.json','utf8'));const rec=n=>recs.find(r=>r.number===n);
 const payload=JSON.parse(await fs.readFile('data.json','utf8'));const tt={...payload.timetable,anchorDate:'2026-10-19',cycleWeeks:4};
@@ -75,4 +75,26 @@ test('testo disegnato nel PDF: le lettere hanno curve, i bordi delle tabelle no'
 test('una circolare indirizzata "Agli Alunni" non viene mai scartata (DevFest del 18 dicembre)',()=>{
  const role=audienceFor(rec('329'));assert.equal(role.studentRelevant,true);
  assert.deepEqual(analyze(rec('329'),role).events.map(e=>[e.date,e.scope]),[['2026-12-18','Generale']]);
+});
+
+test('classi fantasma negli allegati: "art. 5 L. 71/2017", "da 5 a 15 giorni", "Capo VI", "gradi 5 e 8"',()=>{
+ for(const t of ['obbligo di informativa (art. 5 L. 71/2017)','Allontanamento da 5 a 15 giorni','TITOLO III SERVIZI CAPO VI - SERVIZI','la certificazione delle competenze per i gradi 5 e 8'])assert.deepEqual(classesIn(t),[],t);
+ assert.deepEqual(classesIn('Le classi 5 A, 5^B, 5°C, VJ e 5I'),['5A','5B','5C','5I','5J']);
+});
+
+test('iscrizioni alle classi prime e corso sicurezza delle terze: non finiscono nel calendario della 5J',()=>{
+ const iscr={url:'https://example.com/349',number:'349',published:'2026-12-28',title:'iscrizioni classi prime scuola secondario di II grado – a.s. 2027/2028',documents:[{text:'Circolare n. 349\nAgli Alunni\nAlle Famiglie\nOggetto: iscrizioni classi prime scuola secondario di II grado - a.s. 2027/2028\nLe domande di iscrizione alla prima classe possono essere effettuate dalle ore 8:00 del 12 gennaio 2027 alle ore 20:00 del 16 febbraio 2027.\nla certificazione delle competenze per i gradi 5 e 8.'}]};
+ const a=analyze(iscr,audienceFor(iscr));assert.equal(a.scope,'Altre classi');assert.ok(a.events.every(e=>e.scope==='Altre classi'));
+ const corso={url:'https://example.com/346',number:'346',published:'2026-12-19',title:'Corso di Formazione Specifica sulla Sicurezza (D.Lgs. 81/2008) – Calendario secondo gruppo di classi del triennio',documents:[{text:'Circolare n. 346\nAgli alunni\nOggetto: Corso di Formazione Specifica sulla Sicurezza – Calendario secondo gruppo di classi del triennio\nrivolto obbligatoriamente a tutti gli studenti del triennio. In questa seconda fase coinvolgerà i gruppi interi delle classi terze.\nDate degli incontri Orario Gruppo Classi coinvolte\n11 e 20 gennaio 2027 14:15 – 18:15 Gruppo 1 3N - 3J - 3O - 3Q\n13 e 18 gennaio 2027 14:15 – 18:15 Gruppo 2 3F - 3E - 3G'}]};
+ const c=analyze(corso,audienceFor(corso));assert.equal(c.scope,'Altre classi');
+});
+
+test('titolo con il testo attaccato dal sito della scuola: "… Buone Feste. Il Dirigente Scolastico Visto: il"',()=>{
+ assert.equal(cleanTitle('Sospensione delle attività didattiche dal 23.12.2026 fino al 08.01.2027 – Auguri di Natale e Buone Feste. Il Dirigente Scolastico Visto: il'),'Sospensione delle attività didattiche dal 23.12.2026 fino al 08.01.2027 – Auguri di Natale e Buone Feste.');
+ assert.equal(cleanTitle('Convocazione del Comitato Studentesco'),'Convocazione del Comitato Studentesco');
+});
+
+test('nessuna data fuori dall’anno scolastico 2026/27 (es. "2 dicembre 2027" in un regolamento)',()=>{
+ assert.deepEqual(datesIn('in vigore fino al 2 dicembre 2027','2026-09-20'),[]);
+ assert.deepEqual(datesIn('esami entro il 30 giugno 2027','2026-09-20').map(d=>d.date),['2027-06-30']);
 });
